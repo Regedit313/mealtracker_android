@@ -319,6 +319,7 @@ meal_with_choice() {
         pause_error
         return
     }
+    choose_nutri || return
     clear 2>/dev/null || true
     printf 'REPAS : %s\n' "$(format_time "$ts")"
     echo
@@ -346,7 +347,6 @@ meal_with_choice() {
             return
             ;;
     esac
-    choose_nutri || return
     write_meal "$ts" "$with_boost" "$WITH_NUTRI" || pause_error
 }
 
