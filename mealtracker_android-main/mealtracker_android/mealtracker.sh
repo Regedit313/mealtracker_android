@@ -192,7 +192,10 @@ previous_boost() {
 }
 
 preview_boost() {
-    local timestamp="$1" previous effect end remaining choice
+    local timestamp="$1" estimated="${2:-false}" previous effect end remaining choice
+    if [[ "$estimated" == true ]]; then
+        timestamp=$(date +%s)
+    fi
     effect=$(jq -r '.boost_effect_hours' "$JSON")
     end=$((timestamp + effect * 3600))
     previous=$(previous_boost "$timestamp")
@@ -200,6 +203,11 @@ preview_boost() {
     echo 'Simulation BOOST'
     echo '-------------------'
     echo
+    if [[ "$estimated" == true ]]; then
+        echo 'Horaires estimes.'
+        echo 'Heure definitive a la confirmation.'
+        echo
+    fi
     printf 'BOOST : %s\n' "$(format_time "$timestamp")"
     printf 'Fin effet BOOST estimee : %s\n' "$(format_time "$end")"
     printf 'Duree estimee : %s h\n' "$effect"
@@ -314,14 +322,22 @@ write_meal() {
 }
 
 meal_with_choice() {
-    local ts="$1" choice with_boost
-    check_meal_time "$ts" || {
-        pause_error
-        return
-    }
+    local ts="${1:-}" choice with_boost instant=false
+    if [[ -z "$ts" ]]; then
+        instant=true
+    else
+        check_meal_time "$ts" || {
+            pause_error
+            return
+        }
+    fi
     choose_nutri || return
     clear 2>/dev/null || true
-    printf 'REPAS : %s\n' "$(format_time "$ts")"
+    if [[ "$instant" == true ]]; then
+        echo 'REPAS : heure a la validation'
+    else
+        printf 'REPAS : %s\n' "$(format_time "$ts")"
+    fi
     echo
     echo '1) Avec BOOST'
     echo '2) Sans BOOST'
@@ -330,7 +346,7 @@ meal_with_choice() {
     read -r -p 'Choix : ' choice || return
     case "$choice" in
         1)
-            if ! preview_boost "$ts"; then
+            if ! preview_boost "$ts" "$instant"; then
                 return
             fi
             with_boost=true
@@ -347,6 +363,13 @@ meal_with_choice() {
             return
             ;;
     esac
+    if [[ "$instant" == true ]]; then
+        ts=$(date +%s)
+    fi
+    check_meal_time "$ts" || {
+        pause_error
+        return
+    }
     write_meal "$ts" "$with_boost" "$WITH_NUTRI" || pause_error
 }
 
@@ -827,7 +850,7 @@ main() {
         fi
         case "$choice" in
             1)
-                meal_with_choice "$(date +%s)"
+                meal_with_choice
                 ;;
             3)
                 boost_at "$(date +%s)"
