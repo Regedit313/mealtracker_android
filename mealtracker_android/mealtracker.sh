@@ -8,7 +8,7 @@ DATA_DIR="$HOME/storage/shared/mealtracker_data"
 JSON="$DATA_DIR/mealtracker.json"
 
 pause_error() {
-    printf '\nAppuie sur Entree pour revenir...'
+    printf '\nAppuie sur Entrée pour revenir...'
     read -r _ || true
 }
 
@@ -126,7 +126,7 @@ init_data() {
     fi
     if ! valid_json "$JSON"; then
         echo "ERREUR : JSON absent, invalide ou d'une ancienne version : $JSON"
-        echo "Aucune donnee ecrasee. Sauvegarde eventuelle : $JSON.bak"
+        echo "Aucune donnée écrasée. Sauvegarde éventuelle : $JSON.bak"
         return 1
     fi
 }
@@ -137,7 +137,7 @@ commit_json() {
     if ! jq "$@" "$JSON" > "$tmp" ||
        ! valid_json "$tmp"; then
         rm -f "$tmp"
-        echo 'ERREUR : enregistrement non effectue. JSON inchange.'
+        echo 'ERREUR : enregistrement non effectué. JSON inchangé.'
         return 1
     fi
     backup=$(mktemp "$DATA_DIR/.bak.XXXXXXXX") || {
@@ -147,12 +147,12 @@ commit_json() {
     if ! cp "$JSON" "$backup" ||
        ! mv -f "$backup" "$JSON.bak"; then
         rm -f "$tmp" "$backup"
-        echo 'ERREUR : sauvegarde impossible. JSON inchange.'
+        echo 'ERREUR : sauvegarde impossible. JSON inchangé.'
         return 1
     fi
     if ! mv -f "$tmp" "$JSON"; then
         rm -f "$tmp"
-        echo 'ERREUR : ecriture JSON impossible.'
+        echo 'ERREUR : écriture JSON impossible.'
         return 1
     fi
 }
@@ -204,22 +204,22 @@ preview_boost() {
     echo '-------------------'
     echo
     if [[ "$estimated" == true ]]; then
-        echo 'Horaires estimes.'
-        echo 'Heure definitive a la confirmation.'
+        echo 'Horaires estimés.'
+        echo 'Heure définitive à la confirmation.'
         echo
     fi
     printf 'BOOST : %s\n' "$(format_time "$timestamp")"
-    printf 'Fin effet BOOST estimee : %s\n' "$(format_time "$end")"
-    printf 'Duree estimee : %s h\n' "$effect"
+    printf 'Fin effet BOOST estimée : %s\n' "$(format_time "$end")"
+    printf 'Durée estimée : %s h\n' "$effect"
     if [[ -n "$previous" ]]; then
         remaining=$((previous + effect * 3600 - timestamp))
         if (( remaining > 0 )); then
             echo
-            echo 'ATTENTION : intervalle configure non ecoule.'
-            printf 'BOOST precedent : %s\n' "$(format_time "$previous")"
-            printf 'Temps depuis precedent : %s\n' \
+            echo 'ATTENTION : intervalle configuré non écoulé.'
+            printf 'BOOST précédent : %s\n' "$(format_time "$previous")"
+            printf 'Temps depuis précédent : %s\n' \
                 "$(format_duration "$((timestamp - previous))")"
-            printf 'Ecart restant : %s\n' \
+            printf 'Écart restant : %s\n' \
                 "$(format_duration "$remaining")"
         fi
     fi
@@ -240,7 +240,7 @@ check_meal_time() {
         return 1
     fi
     if [[ -n "$last" ]] && (( ts <= last )); then
-        echo 'Impossible : le REPAS doit etre apres le dernier REPAS.'
+        echo 'Impossible : le REPAS doit être après le dernier REPAS.'
         return 1
     fi
 }
@@ -266,7 +266,7 @@ choose_nutri() {
             return 1
             ;;
         *)
-            echo 'Choix invalide. Rien enregistre.'
+            echo 'Choix invalide. Rien enregistré.'
             pause_error
             return 1
             ;;
@@ -279,7 +279,7 @@ write_meal() {
         if jq -e --argjson t "$ts" '
             any(.boosts[]; .timestamp == $t)
         ' "$JSON" >/dev/null; then
-            echo 'Un BOOST existe deja a cette heure. REPAS non enregistre.'
+            echo 'Un BOOST existe déjà à cette heure. REPAS non enregistré.'
             return 1
         fi
     fi
@@ -287,7 +287,7 @@ write_meal() {
         if jq -e --argjson t "$ts" '
             any(.nutris[]; .timestamp == $t)
         ' "$JSON" >/dev/null; then
-            echo 'Un NUTRI existe deja a cette heure. REPAS non enregistre.'
+            echo 'Un NUTRI existe déjà à cette heure. REPAS non enregistré.'
             return 1
         fi
     fi
@@ -334,7 +334,7 @@ meal_with_choice() {
     choose_nutri || return
     clear 2>/dev/null || true
     if [[ "$instant" == true ]]; then
-        echo 'REPAS : heure a la validation'
+        echo 'REPAS : heure à la validation'
     else
         printf 'REPAS : %s\n' "$(format_time "$ts")"
     fi
@@ -358,7 +358,7 @@ meal_with_choice() {
             return
             ;;
         *)
-            echo 'Choix invalide. Rien enregistre.'
+            echo 'Choix invalide. Rien enregistré.'
             pause_error
             return
             ;;
@@ -375,7 +375,7 @@ meal_with_choice() {
 
 read_manual_timestamp() {
     local input day hour ts
-    echo 'Date (JJ MM AAAA, Entree = aujourd hui)' >&2
+    echo "Date (JJ MM AAAA, Entrée = aujourd'hui)" >&2
     read -r -p 'Date : ' input || return 1
     if [[ -z "$input" ]]; then
         day=$(date +%F)
@@ -398,7 +398,7 @@ manual_meal() {
     echo 'Ajouter un REPAS en retard'
     echo
     ts=$(read_manual_timestamp) || {
-        echo 'Date/heure invalide ou future. Rien enregistre.'
+        echo 'Date/heure invalide ou future. Rien enregistré.'
         pause_error
         return
     }
@@ -410,7 +410,7 @@ boost_at() {
     if jq -e --argjson t "$ts" '
         any(.boosts[]; .timestamp == $t)
     ' "$JSON" >/dev/null; then
-        echo 'Un BOOST existe deja a cet horaire.'
+        echo 'Un BOOST existe déjà à cet horaire.'
         pause_error
         return
     fi
@@ -430,7 +430,7 @@ manual_boost() {
     echo 'Ajouter un BOOST en retard'
     echo
     ts=$(read_manual_timestamp) || {
-        echo 'Date/heure invalide ou future. Rien enregistre.'
+        echo 'Date/heure invalide ou future. Rien enregistré.'
         pause_error
         return
     }
@@ -498,7 +498,7 @@ show_menu() {
         else
             printf 'Prochain REPAS : %s\n' \
                 "$(format_time_compact "$next")"
-            printf '(depasse de %s)\n' \
+            printf '(dépassé de %s)\n' \
                 "$(format_duration "$((-diff))")"
         fi
     fi
@@ -520,7 +520,7 @@ show_menu() {
             else
                 printf 'Fin effet BOOST : %s\n' \
                     "$(format_time_compact "$end")"
-                echo '(effet termine)'
+                echo '(effet terminé)'
             fi
         fi
     fi
@@ -627,7 +627,7 @@ history_view() {
             break
         fi
         echo
-        read -r -p 'Entree : suite | q : retour : ' answer || break
+        read -r -p 'Entrée : suite | q : retour : ' answer || break
         [[ "$answer" == q || "$answer" == Q ]] && break
         page=$((last + 1))
     done
@@ -643,7 +643,7 @@ history_menu() {
         echo '1) 7 derniers jours'
         echo '2) 30 derniers jours'
         echo "3) Tout l'historique"
-        echo '4) Choisir une periode'
+        echo '4) Choisir une période'
         echo '0) Retour'
         echo
         read -r -p 'Choix : ' choice || return
@@ -675,13 +675,13 @@ history_menu() {
                 fi
                 ;;
             4)
-                echo 'Date : JJ MM AAAA (Entree = limite automatique)'
-                read -r -p 'A partir du : ' input || return
+                echo 'Date : JJ MM AAAA (Entrée = limite automatique)'
+                read -r -p 'À partir du : ' input || return
                 if [[ -z "$input" ]]; then
                     start="$first"
                 else
                     start=$(parse_day "$input") || {
-                        echo 'Date de debut invalide.'
+                        echo 'Date de début invalide.'
                         pause_error
                         continue
                     }
@@ -702,11 +702,11 @@ history_menu() {
                     continue
                 fi
                 if [[ "$end" < "$start" ]]; then
-                    echo 'La fin doit etre apres le debut.'
+                    echo 'La fin doit être après le debut.'
                     pause_error
                     continue
                 fi
-                history_view "$start" "$end" 'periode choisie'
+                history_view "$start" "$end" 'période choisie'
                 ;;
             0|"")
                 return
@@ -730,7 +730,7 @@ change_hours() {
         echo '2) 8 heures'
         echo '3) 10 heures'
         echo '4) 12 heures'
-        echo '5) Autre duree en heures'
+        echo '5) Autre durée en heures'
         echo '0) Retour'
         echo
         read -r -p 'Choix : ' choice || return
@@ -740,10 +740,10 @@ change_hours() {
             3) hours=10 ;;
             4) hours=12 ;;
             5)
-                read -r -p 'Heures (1 a 720) : ' hours || return
+                read -r -p 'Heures (1 à 720) : ' hours || return
                 if [[ ! "$hours" =~ ^[0-9]{1,3}$ ]] ||
                    (( 10#$hours < 1 || 10#$hours > 720 )); then
-                    echo 'Duree invalide.'
+                    echo 'Durée invalide.'
                     pause_error
                     continue
                 fi
@@ -775,7 +775,7 @@ setup_menu() {
         echo
         printf '1) Intervalle REPAS : %s h\n' \
             "$(jq -r '.interval_hours' "$JSON")"
-        printf '3) Effet BOOST estime : %s h\n' \
+        printf '3) Effet BOOST estimé : %s h\n' \
             "$(jq -r '.boost_effect_hours' "$JSON")"
         printf '5) Affichage BOOST : %s h\n' \
             "$(jq -r '.boost_display_hours' "$JSON")"
@@ -788,7 +788,7 @@ setup_menu() {
                 change_hours interval_hours 'Intervalle REPAS'
                 ;;
             3)
-                change_hours boost_effect_hours 'Effet BOOST estime'
+                change_hours boost_effect_hours 'Effet BOOST estimé'
                 ;;
             5)
                 change_hours boost_display_hours 'Affichage BOOST'

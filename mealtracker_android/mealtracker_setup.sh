@@ -37,15 +37,15 @@ if ! command -v jq >/dev/null 2>&1; then
     echo 'Installation de jq...'
 
     pkg install -y jq || {
-        echo 'Echec installation jq.'
+        echo 'Échec installation jq.'
         finish 1
     }
 else
-    echo 'jq deja installe : OK'
+    echo 'jq déjà installé : OK'
 fi
 
 mkdir -p "$DATA_DIR" || {
-    echo 'Erreur dossier de donnees.'
+    echo 'Erreur dossier de données.'
     finish 1
 }
 
@@ -56,13 +56,13 @@ if [[ ! -e "$JSON" ]]; then
        ! mv -n "$tmp" "$JSON"; then
 
         rm -f "$tmp"
-        echo 'Echec creation JSON.'
+        echo 'Échec création JSON.'
         finish 1
     fi
 
     rm -f "$tmp"
 
-    echo 'Nouvel historique REPAS, BOOST et NUTRI initialise.'
+    echo 'Nouvel historique REPAS, BOOST et NUTRI initialisé.'
     echo 'REPAS : 12 h | Effet BOOST : 6 h | Affichage BOOST : 12 h'
 
 else
@@ -100,16 +100,16 @@ else
     ' "$JSON" >/dev/null 2>&1; then
 
         echo 'JSON existant incompatible avec la version 3.'
-        echo 'Aucune modification effectuee.'
-        echo 'Pour repartir de zero, sauvegarde ou supprime toi-meme l ancien JSON.'
+        echo 'Aucune modification effectuée.'
+        echo "Pour repartir de zéro, sauvegarde ou supprime toi-même l'ancien JSON."
         finish 1
     fi
 
-    echo 'Historique REPAS, BOOST, NUTRI et reglages existants conserves.'
+    echo 'Historique REPAS, BOOST, NUTRI et réglages existants conservés.'
 fi
 
-echo "Donnees : $JSON"
-echo 'Setup termine.'
+echo "Données : $JSON"
+echo 'Setup terminé.'
 
 finish 0
 
