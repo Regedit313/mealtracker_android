@@ -520,7 +520,7 @@ show_menu() {
             else
                 printf 'Fin effet BOOST : %s\n' \
                     "$(format_time_compact "$end")"
-                echo '(effet estime termine)'
+                echo '(effet termine)'
             fi
         fi
     fi
