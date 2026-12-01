@@ -25,7 +25,7 @@ if [ ! -d ~/storage/shared ]; then
         termux-setup-storage
     else
         echo
-        echo "Warning: termux-setup-storage command was not found."
+        printf '\033[38;5;208m%s\033[0m\n' "Warning: termux-setup-storage command was not found."
         echo "Storage access may not be configured correctly."
     fi
 else
@@ -37,7 +37,7 @@ if ! command -v jq >/dev/null 2>&1; then
     echo 'Installation de jq...'
 
     pkg install -y jq || {
-        echo 'Échec installation jq.'
+        printf '\033[38;5;208m%s\033[0m\n' 'Échec installation jq.'
         finish 1
     }
 else
@@ -45,7 +45,7 @@ else
 fi
 
 mkdir -p "$DATA_DIR" || {
-    echo 'Erreur dossier de données.'
+    printf '\033[38;5;208m%s\033[0m\n' 'Erreur dossier de données.'
     finish 1
 }
 
@@ -56,7 +56,7 @@ if [[ ! -e "$JSON" ]]; then
        ! mv -n "$tmp" "$JSON"; then
 
         rm -f "$tmp"
-        echo 'Échec création JSON.'
+        printf '\033[38;5;208m%s\033[0m\n' 'Échec création JSON.'
         finish 1
     fi
 
@@ -99,7 +99,7 @@ else
             ([.nutris[].timestamp] | sort | unique))
     ' "$JSON" >/dev/null 2>&1; then
 
-        echo 'JSON existant incompatible avec la version 3.'
+        printf '\033[38;5;208m%s\033[0m\n' 'JSON existant incompatible avec la version 3.'
         echo 'Aucune modification effectuée.'
         echo "Pour repartir de zéro, sauvegarde ou supprime toi-même l'ancien JSON."
         finish 1

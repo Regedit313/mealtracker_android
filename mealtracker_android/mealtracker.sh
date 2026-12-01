@@ -7,6 +7,16 @@ APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DATA_DIR="$HOME/storage/shared/mealtracker_data"
 JSON="$DATA_DIR/mealtracker.json"
 
+# Couleurs ANSI, limitées aux affichages.
+GREEN=$'\033[32m'
+RED=$'\033[31m'
+YELLOW=$'\033[33m'
+CYAN=$'\033[36m'
+ORANGE=$'\033[38;5;208m'
+RESET=$'\033[0m'
+
+error_text() { printf '%s%s%s\n' "$ORANGE" "$1" "$RESET"; }
+
 pause_error() {
     printf '\nAppuie sur Entrée pour revenir...'
     read -r _ || true
@@ -125,7 +135,7 @@ init_data() {
         fi
     fi
     if ! valid_json "$JSON"; then
-        echo "ERREUR : JSON absent, invalide ou d'une ancienne version : $JSON"
+        error_text "ERREUR : JSON absent, invalide ou d'une ancienne version : $JSON"
         echo "Aucune donnée écrasée. Sauvegarde éventuelle : $JSON.bak"
         return 1
     fi
@@ -137,7 +147,7 @@ commit_json() {
     if ! jq "$@" "$JSON" > "$tmp" ||
        ! valid_json "$tmp"; then
         rm -f "$tmp"
-        echo 'ERREUR : enregistrement non effectué. JSON inchangé.'
+        error_text 'ERREUR : enregistrement non effectué. JSON inchangé.'
         return 1
     fi
     backup=$(mktemp "$DATA_DIR/.bak.XXXXXXXX") || {
@@ -147,12 +157,12 @@ commit_json() {
     if ! cp "$JSON" "$backup" ||
        ! mv -f "$backup" "$JSON.bak"; then
         rm -f "$tmp" "$backup"
-        echo 'ERREUR : sauvegarde impossible. JSON inchangé.'
+        error_text 'ERREUR : sauvegarde impossible. JSON inchangé.'
         return 1
     fi
     if ! mv -f "$tmp" "$JSON"; then
         rm -f "$tmp"
-        echo 'ERREUR : écriture JSON impossible.'
+        error_text 'ERREUR : écriture JSON impossible.'
         return 1
     fi
 }
@@ -209,18 +219,20 @@ preview_boost() {
         echo
     fi
     printf 'BOOST : %s\n' "$(format_time "$timestamp")"
-    printf 'Fin effet BOOST estimée : %s\n' "$(format_time "$end")"
+    printf 'Fin effet BOOST estimée : \033[33m%s\033[0m\n' "$(format_time "$end")"
     printf 'Durée estimée : %s h\n' "$effect"
     if [[ -n "$previous" ]]; then
         remaining=$((previous + effect * 3600 - timestamp))
         if (( remaining > 0 )); then
             echo
+            printf '%s' "$RED"
             echo 'ATTENTION : intervalle configuré non écoulé.'
             printf 'BOOST précédent : %s\n' "$(format_time "$previous")"
             printf 'Temps depuis précédent : %s\n' \
                 "$(format_duration "$((timestamp - previous))")"
             printf 'Écart restant : %s\n' \
                 "$(format_duration "$remaining")"
+            printf '%s' "$RESET"
         fi
     fi
     echo
@@ -236,11 +248,11 @@ check_meal_time() {
     now=$(date +%s)
     last=$(latest_meal)
     if (( ts > now )); then
-        echo 'Impossible : REPAS dans le futur.'
+        error_text 'Impossible : REPAS dans le futur.'
         return 1
     fi
     if [[ -n "$last" ]] && (( ts <= last )); then
-        echo 'Impossible : le REPAS doit être après le dernier REPAS.'
+        error_text 'Impossible : le REPAS doit être après le dernier REPAS.'
         return 1
     fi
 }
@@ -266,7 +278,7 @@ choose_nutri() {
             return 1
             ;;
         *)
-            echo 'Choix invalide. Rien enregistré.'
+            error_text 'Choix invalide. Rien enregistré.'
             pause_error
             return 1
             ;;
@@ -279,7 +291,7 @@ write_meal() {
         if jq -e --argjson t "$ts" '
             any(.boosts[]; .timestamp == $t)
         ' "$JSON" >/dev/null; then
-            echo 'Un BOOST existe déjà à cette heure. REPAS non enregistré.'
+            error_text 'Un BOOST existe déjà à cette heure. REPAS non enregistré.'
             return 1
         fi
     fi
@@ -287,7 +299,7 @@ write_meal() {
         if jq -e --argjson t "$ts" '
             any(.nutris[]; .timestamp == $t)
         ' "$JSON" >/dev/null; then
-            echo 'Un NUTRI existe déjà à cette heure. REPAS non enregistré.'
+            error_text 'Un NUTRI existe déjà à cette heure. REPAS non enregistré.'
             return 1
         fi
     fi
@@ -336,7 +348,7 @@ meal_with_choice() {
     if [[ "$instant" == true ]]; then
         echo 'REPAS : heure à la validation'
     else
-        printf 'REPAS : %s\n' "$(format_time "$ts")"
+        printf 'REPAS : \033[32m%s\033[0m\n' "$(format_time "$ts")"
     fi
     echo
     echo '1) Avec BOOST'
@@ -358,7 +370,7 @@ meal_with_choice() {
             return
             ;;
         *)
-            echo 'Choix invalide. Rien enregistré.'
+            error_text 'Choix invalide. Rien enregistré.'
             pause_error
             return
             ;;
@@ -398,7 +410,7 @@ manual_meal() {
     echo 'Ajouter un REPAS en retard'
     echo
     ts=$(read_manual_timestamp) || {
-        echo 'Date/heure invalide ou future. Rien enregistré.'
+        error_text 'Date/heure invalide ou future. Rien enregistré.'
         pause_error
         return
     }
@@ -410,7 +422,7 @@ boost_at() {
     if jq -e --argjson t "$ts" '
         any(.boosts[]; .timestamp == $t)
     ' "$JSON" >/dev/null; then
-        echo 'Un BOOST existe déjà à cet horaire.'
+        error_text 'Un BOOST existe déjà à cet horaire.'
         pause_error
         return
     fi
@@ -430,7 +442,7 @@ manual_boost() {
     echo 'Ajouter un BOOST en retard'
     echo
     ts=$(read_manual_timestamp) || {
-        echo 'Date/heure invalide ou future. Rien enregistré.'
+        error_text 'Date/heure invalide ou future. Rien enregistré.'
         pause_error
         return
     }
@@ -461,7 +473,7 @@ manual_menu() {
                 return
                 ;;
             *)
-                echo 'Choix invalide.'
+                error_text 'Choix invalide.'
                 pause_error
                 ;;
         esac
@@ -469,7 +481,7 @@ manual_menu() {
 }
 
 show_menu() {
-    local now last boost nutri interval effect display next diff end elapsed
+    local now last boost nutri interval effect display next diff end elapsed meal_color
     clear 2>/dev/null || true
     now=$(date +%s)
     last=$(latest_meal)
@@ -486,19 +498,20 @@ show_menu() {
     else
         printf 'Dernier REPAS : %s\n' \
             "$(format_time_compact "$last")"
-        printf '(il y a %s)\n' \
-            "$(format_duration "$((now - last))")"
         next=$((last + interval * 3600))
         diff=$((next - now))
+        if (( diff >= 0 )); then meal_color="$GREEN"; else meal_color="$RED"; fi
+        printf '%s(il y a %s)%s\n' "$meal_color" \
+            "$(format_duration "$((now - last))")" "$RESET"
         if (( diff >= 0 )); then
             printf 'Prochain REPAS : %s\n' \
                 "$(format_time_compact "$next")"
-            printf '(dans %s)\n' \
+            printf '\033[32m(dans %s)\033[0m\n' \
                 "$(format_duration "$diff")"
         else
             printf 'Prochain REPAS : %s\n' \
                 "$(format_time_compact "$next")"
-            printf '(dépassé de %s)\n' \
+            printf '\033[31m(dépassé de %s)\033[0m\n' \
                 "$(format_duration "$((-diff))")"
         fi
     fi
@@ -509,18 +522,18 @@ show_menu() {
             echo
             printf 'Dernier BOOST : %s\n' \
                 "$(format_time_compact "$boost")"
-            printf '(il y a %s)\n' \
+            printf '\033[33m(il y a %s)\033[0m\n' \
                 "$(format_duration "$elapsed")"
             end=$((boost + effect * 3600))
             if (( now < end )); then
                 printf 'Fin effet BOOST : %s\n' \
                     "$(format_time_compact "$end")"
-                printf '(dans %s)\n' \
+                printf '\033[33m(dans %s)\033[0m\n' \
                     "$(format_duration "$((end - now))")"
             else
                 printf 'Fin effet BOOST : %s\n' \
                     "$(format_time_compact "$end")"
-                echo '(effet terminé)'
+                printf '%s(effet terminé)%s\n' "$YELLOW" "$RESET"
             fi
         fi
     fi
@@ -530,7 +543,7 @@ show_menu() {
     else
         printf 'Dernier NUTRI : %s\n' \
             "$(format_time_compact "$nutri")"
-        printf '(il y a %s)\n' \
+        printf '\033[36m(il y a %s)\033[0m\n' \
             "$(format_duration "$((now - nutri))")"
     fi
     echo
@@ -576,7 +589,7 @@ history_view() {
     ' "$JSON" |
     sort -s -t $'\t' -k1,1n -k2,2n > "$raw"; then
         rm -f "$raw" "$view"
-        echo 'Erreur de lecture historique.'
+        error_text 'Erreur de lecture historique.'
         pause_error
         return 1
     fi
@@ -589,22 +602,22 @@ history_view() {
         [[ -z "$ts" ]] && continue
         case "$kind" in
             MEAL)
-                printf '%s : REPAS\n' \
+                printf '\033[32m%s : REPAS\033[0m\n' \
                     "$(format_time "$ts")" >> "$view"
                 ((meals += 1))
                 ;;
             BOOST)
                 if [[ "$assoc" == true ]]; then
-                    printf '%s : BOOST (avec REPAS)\n' \
+                    printf '\033[33m%s : BOOST (avec REPAS)\033[0m\n' \
                         "$(format_time "$ts")" >> "$view"
                 else
-                    printf '%s : BOOST\n' \
+                    printf '\033[33m%s : BOOST\033[0m\n' \
                         "$(format_time "$ts")" >> "$view"
                 fi
                 ((boosts += 1))
                 ;;
             NUTRI)
-                printf '%s : NUTRI (avec REPAS)\n' \
+                printf '\033[36m%s : NUTRI (avec REPAS)\033[0m\n' \
                     "$(format_time "$ts")" >> "$view"
                 ((nutris += 1))
                 ;;
@@ -681,7 +694,7 @@ history_menu() {
                     start="$first"
                 else
                     start=$(parse_day "$input") || {
-                        echo 'Date de début invalide.'
+                        error_text 'Date de début invalide.'
                         pause_error
                         continue
                     }
@@ -691,7 +704,7 @@ history_menu() {
                     end="$today"
                 else
                     end=$(parse_day "$input") || {
-                        echo 'Date de fin invalide.'
+                        error_text 'Date de fin invalide.'
                         pause_error
                         continue
                     }
@@ -702,7 +715,7 @@ history_menu() {
                     continue
                 fi
                 if [[ "$end" < "$start" ]]; then
-                    echo 'La fin doit être après le debut.'
+                    error_text 'La fin doit être après le debut.'
                     pause_error
                     continue
                 fi
@@ -712,7 +725,7 @@ history_menu() {
                 return
                 ;;
             *)
-                echo 'Choix invalide.'
+                error_text 'Choix invalide.'
                 pause_error
                 ;;
         esac
@@ -743,7 +756,7 @@ change_hours() {
                 read -r -p 'Heures (1 à 720) : ' hours || return
                 if [[ ! "$hours" =~ ^[0-9]{1,3}$ ]] ||
                    (( 10#$hours < 1 || 10#$hours > 720 )); then
-                    echo 'Durée invalide.'
+                    error_text 'Durée invalide.'
                     pause_error
                     continue
                 fi
@@ -753,7 +766,7 @@ change_hours() {
                 return
                 ;;
             *)
-                echo 'Choix invalide.'
+                error_text 'Choix invalide.'
                 pause_error
                 continue
                 ;;
@@ -800,7 +813,7 @@ setup_menu() {
                 return
                 ;;
             *)
-                echo 'Choix invalide.'
+                error_text 'Choix invalide.'
                 pause_error
                 ;;
         esac
@@ -811,7 +824,7 @@ show_unconfigured_menu() {
     clear 2>/dev/null || true
     echo 'mealtracker_android'
     echo '-------------------'
-    echo 'Configuration indisponible.'
+    error_text 'Configuration indisponible.'
     echo 'Utilise 9) Setup / Update.'
     echo
     echo '1) Enregistrer un REPAS'
@@ -844,7 +857,7 @@ main() {
                 9) bash "$APP_DIR/mealtracker_setup.sh" ;;
                 8) : ;;
                 0|"") break ;;
-                *) echo 'Configuration requise. Lance 9) Setup / Update.'; pause_error ;;
+                *) error_text 'Configuration requise. Lance 9) Setup / Update.'; pause_error ;;
             esac
             continue
         fi
@@ -871,7 +884,7 @@ main() {
                 break
                 ;;
             *)
-                echo 'Choix invalide.'
+                error_text 'Choix invalide.'
                 pause_error
                 ;;
         esac
