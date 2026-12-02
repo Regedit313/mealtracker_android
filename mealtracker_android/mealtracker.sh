@@ -504,8 +504,9 @@ show_menu() {
         printf '%s(il y a %s)%s\n' "$meal_color" \
             "$(format_duration "$((now - last))")" "$RESET"
         if (( diff >= 0 )); then
-            printf 'Prochain REPAS : %s\n' \
-                "$(format_time_compact "$next")"
+            printf 'Prochain REPAS : %s à %s%s%s\n' \
+                "$(date -d "@$next" '+%d/%m/%Y')" "$GREEN" \
+                "$(date -d "@$next" '+%Hh%M')" "$RESET"
             printf '\033[32m(dans %s)\033[0m\n' \
                 "$(format_duration "$diff")"
         else
